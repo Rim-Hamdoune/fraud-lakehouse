@@ -29,3 +29,6 @@ mlartifacts/
 .DS_Store
 Thumbs.db
 *Zone.Identifier
+
+
+jars/
