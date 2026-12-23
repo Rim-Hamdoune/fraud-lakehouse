@@ -40,10 +40,15 @@ def ajouter_metadonnees(df: DataFrame) -> DataFrame:
     )
 
 
-def charger_bronze(spark: SparkSession, chemin_csv: Path = CHEMIN_CSV) -> int:
-    """Charge le CSV dans la table bronze (overwrite : idempotent). Renvoie le nombre de lignes."""
+def charger_bronze(
+    spark: SparkSession, chemin_csv: Path = CHEMIN_CSV, destination: str | None = None
+) -> int:
+    """Charge le CSV dans la table bronze (overwrite : idempotent). Renvoie le nombre de lignes.
+
+    destination : chemin de la table ; par défaut, la table bronze du lakehouse dans MinIO.
+    """
+    destination = destination or chemin_table("bronze", "transactions")
     df = ajouter_metadonnees(lire_csv_paysim(spark, chemin_csv))
-    destination = chemin_table("bronze", "transactions")
     df.write.format("delta").mode("overwrite").save(destination)
     return spark.read.format("delta").load(destination).count()
 
