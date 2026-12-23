@@ -33,7 +33,8 @@ def creer_session_spark(nom_app: str = "fraud-lakehouse", memoire: str = "2g") -
         .config("spark.sql.catalog.spark_catalog",
                 "org.apache.spark.sql.delta.catalog.DeltaCatalog")
         # MinIO via le connecteur S3A
-        .config("spark.hadoop.fs.s3a.endpoint", "http://localhost:9000")
+        .config("spark.hadoop.fs.s3a.endpoint",
+                os.environ.get("MINIO_ENDPOINT", "http://localhost:9000"))
         .config("spark.hadoop.fs.s3a.access.key", os.environ["MINIO_ROOT_USER"])
         .config("spark.hadoop.fs.s3a.secret.key", os.environ["MINIO_ROOT_PASSWORD"])
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
