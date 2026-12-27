@@ -67,3 +67,33 @@ def separer_valides_rejets(df: DataFrame) -> tuple[DataFrame, DataFrame]:
     valides = df.filter(F.size("raisons_rejet") == 0).drop("raisons_rejet")
     rejets = df.filter(F.size("raisons_rejet") > 0)
     return valides, rejets
+
+
+COLS_SOLDES_DEST = ["oldbalanceDest", "newbalanceDest"]
+
+
+def traiter_soldes_commercants(df: DataFrame) -> DataFrame:
+    """Soldes des commerçants (nameDest = M…) : 0 → null, car PaySim ne les connaît pas."""
+    est_commercant = F.col("nameDest").startswith("M")
+    for c in COLS_SOLDES_DEST:
+        df = df.withColumn(
+            c,
+            F.when(est_commercant, F.lit(None).cast("double")).otherwise(F.col(c)),
+        )
+    return df
+
+
+def marquer_solde_orig_coherent(df: DataFrame) -> DataFrame:
+    """Ajoute solde_orig_coherent : 1 si le nouveau solde émetteur correspond à l'ancien et au montant.
+
+    CASH_IN est un dépôt (le solde augmente) ; les autres types font sortir l'argent (il diminue).
+    Les lignes ne sont pas supprimées : 90 % des soldes émetteurs sont incohérents dans PaySim (EDA, partie 8).
+    """
+    solde_attendu = F.when(
+        F.col("type") == "CASH_IN",
+        F.col("oldbalanceOrg") + F.col("amount"),  # dépôt : le solde augmente
+    ).otherwise(
+        F.col("oldbalanceOrg") - F.col("amount")  # sortie : le solde diminue
+    )
+    ecart = F.abs(solde_attendu - F.col("newbalanceOrig"))
+    return df.withColumn("solde_orig_coherent", (ecart < 0.01).cast("int"))
